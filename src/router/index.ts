@@ -37,6 +37,12 @@ const privateRoutes: RouteRecordRaw[] = [
     meta: { public: false },
   },
   {
+    path: '/mascotas/:petId/salud/vacunas/nueva',
+    name: 'vaccination-new',
+    component: () => import('@/bc03-health/pages/VaccinationFormPage.vue'),
+    meta: { public: false },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/bc01-identity/pages/LoginPage.vue'),

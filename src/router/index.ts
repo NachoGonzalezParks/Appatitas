@@ -55,6 +55,30 @@ const privateRoutes: RouteRecordRaw[] = [
     meta: { public: false },
   },
   {
+    path: '/mascotas/:petId/salud/desparasitaciones/nueva',
+    name: 'deworming-new',
+    component: () => import('@/bc03-health/pages/DewormingFormPage.vue'),
+    meta: { public: false },
+  },
+  {
+    path: '/mascotas/:petId/salud/desparasitaciones/:recordId/editar',
+    name: 'deworming-edit',
+    component: () => import('@/bc03-health/pages/DewormingFormPage.vue'),
+    meta: { public: false },
+  },
+  {
+    path: '/mascotas/:petId/salud/consultas/nueva',
+    name: 'clinical-new',
+    component: () => import('@/bc03-health/pages/ClinicalVisitFormPage.vue'),
+    meta: { public: false },
+  },
+  {
+    path: '/mascotas/:petId/salud/consultas/:recordId/editar',
+    name: 'clinical-edit',
+    component: () => import('@/bc03-health/pages/ClinicalVisitFormPage.vue'),
+    meta: { public: false },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/bc01-identity/pages/LoginPage.vue'),

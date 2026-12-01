@@ -25,10 +25,29 @@ const TYPE_LABEL: Record<string, string> = {
   clinical_visit: 'Visita clínica',
 }
 
+// Ruta de edición según el tipo de registro.
+const EDIT_ROUTE: Record<string, string> = {
+  vaccination: 'vaccination-edit',
+  deworming: 'deworming-edit',
+  clinical_visit: 'clinical-edit',
+}
+
 function formatDate(value: string | null): string {
   if (!value) return '—'
   const [y, m, d] = value.split('-')
   return `${d}/${m}/${y}`
+}
+
+// RN-022 — alerta visual cuando el vencimiento está a menos de 30 días (o vencido).
+function alertFor(r: HealthRecord): string | null {
+  if (!r.next_due_date) return null
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const due = new Date(`${r.next_due_date}T00:00:00`)
+  const days = Math.round((due.getTime() - today.getTime()) / 86_400_000)
+  if (days <= 0) return '⚠️ VENCIDA'
+  if (days < 30) return `⚠️ Vence en ${days} día${days === 1 ? '' : 's'}`
+  return null
 }
 
 // Texto principal según el tipo de registro.
@@ -72,8 +91,13 @@ onMounted(load)
 
     <header class="head">
       <h1>Salud{{ pet ? ` de ${pet.name}` : '' }}</h1>
-      <RouterLink class="add" :to="{ name: 'vaccination-new', params: { petId } }">+ Vacuna</RouterLink>
     </header>
+
+    <nav class="add-row">
+      <RouterLink class="add" :to="{ name: 'vaccination-new', params: { petId } }">+ Vacuna</RouterLink>
+      <RouterLink class="add" :to="{ name: 'deworming-new', params: { petId } }">+ Desparasitación</RouterLink>
+      <RouterLink class="add" :to="{ name: 'clinical-new', params: { petId } }">+ Consulta</RouterLink>
+    </nav>
 
     <p v-if="loading" class="muted">Cargando…</p>
     <p v-else-if="error" class="err" role="alert">{{ error }}</p>
@@ -94,6 +118,7 @@ onMounted(load)
               <span v-if="r.next_due_date"> · Próxima: {{ formatDate(r.next_due_date) }}</span>
               <span v-if="r.vet_name"> · {{ r.vet_name }}</span>
             </p>
+            <p v-if="alertFor(r)" class="alert">{{ alertFor(r) }}</p>
           </div>
 
           <div v-if="confirmingId === r.id" class="confirm">
@@ -104,11 +129,7 @@ onMounted(load)
             <button type="button" class="link" @click="confirmingId = null">No</button>
           </div>
           <div v-else class="item-actions">
-            <RouterLink
-              v-if="r.type === 'vaccination'"
-              class="link"
-              :to="{ name: 'vaccination-edit', params: { petId, recordId: r.id } }"
-            >
+            <RouterLink class="link" :to="{ name: EDIT_ROUTE[r.type], params: { petId, recordId: r.id } }">
               Editar
             </RouterLink>
             <button type="button" class="link danger" @click="confirmingId = r.id">Eliminar</button>
@@ -139,6 +160,12 @@ onMounted(load)
 .head h1 {
   margin: 0;
 }
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
 .add {
   padding: 8px 12px;
   border: 1px solid var(--color-primary);
@@ -147,6 +174,13 @@ onMounted(load)
   text-decoration: none;
   font-weight: 600;
   white-space: nowrap;
+  font-size: 0.9rem;
+}
+.alert {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #b45309;
 }
 .muted,
 .empty {

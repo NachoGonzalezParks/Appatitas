@@ -7,10 +7,16 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }))
 
-const { createHealthRecord } = vi.hoisted(() => ({
+const { createHealthRecord, updateHealthRecord, getHealthRecord } = vi.hoisted(() => ({
   createHealthRecord: vi.fn().mockResolvedValue({ data: { id: 'r1' }, error: null }),
+  updateHealthRecord: vi.fn().mockResolvedValue({ data: { id: 'r1' }, error: null }),
+  getHealthRecord: vi.fn().mockResolvedValue({ data: null, error: null }),
 }))
-vi.mock('@/bc03-health/services/health.service', () => ({ createHealthRecord }))
+vi.mock('@/bc03-health/services/health.service', () => ({
+  createHealthRecord,
+  updateHealthRecord,
+  getHealthRecord,
+}))
 
 import VaccinationFormPage from '@/bc03-health/pages/VaccinationFormPage.vue'
 

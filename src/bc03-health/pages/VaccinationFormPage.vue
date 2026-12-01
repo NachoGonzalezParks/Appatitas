@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { reactive, ref, computed } from 'vue'
+import { reactive, ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { createHealthRecord } from '@/bc03-health/services/health.service'
+import {
+  createHealthRecord,
+  updateHealthRecord,
+  getHealthRecord,
+} from '@/bc03-health/services/health.service'
 
-// HU-007 (S2-01) — Registrar una vacuna de la mascota.
+// HU-007 (S2-01) — Registrar / editar una vacuna de la mascota.
 const route = useRoute()
 const router = useRouter()
 const petId = computed(() => route.params.petId as string)
+const recordId = computed(() => route.params.recordId as string | undefined)
+const isEdit = computed(() => Boolean(recordId.value))
 
 // Tipos de vacuna sugeridos (el campo admite texto libre; estos son accesos rápidos).
 const VACCINE_TYPES = ['Antirrábica', 'Séxtuple', 'Bordetella', 'Leishmaniasis', 'Otra']
@@ -26,33 +32,52 @@ const canSubmit = computed(
   () => form.applied_date !== '' && form.vaccine_type !== '' && form.next_due_date !== '',
 )
 
+// En modo edición, precarga los datos del registro.
+onMounted(async () => {
+  if (!isEdit.value || !recordId.value) return
+  const { data } = await getHealthRecord(recordId.value)
+  if (data) {
+    form.applied_date = data.applied_date ?? ''
+    form.vaccine_type = data.vaccine_type ?? ''
+    form.next_due_date = data.next_due_date ?? ''
+    form.vet_name = data.vet_name ?? ''
+    form.batch_number = data.batch_number ?? ''
+  }
+})
+
 async function onSubmit() {
   if (!canSubmit.value) return
   saving.value = true
   error.value = null
 
-  const { error: err } = await createHealthRecord({
+  const payload = {
     pet_id: petId.value,
-    type: 'vaccination',
+    type: 'vaccination' as const,
     applied_date: form.applied_date,
     next_due_date: form.next_due_date,
     vaccine_type: form.vaccine_type,
     vet_name: form.vet_name.trim() || null,
     batch_number: form.batch_number.trim() || null,
-  })
+  }
+
+  const { error: err } =
+    isEdit.value && recordId.value
+      ? await updateHealthRecord(recordId.value, payload)
+      : await createHealthRecord(payload)
 
   saving.value = false
   if (err) {
     error.value = 'No se pudo guardar la vacuna. Intentá de nuevo.'
     return
   }
-  router.push({ name: 'pets' })
+  router.push({ name: 'health-list', params: { petId: petId.value } })
 }
 </script>
 
 <template>
   <section class="health-form">
-    <h1>Nueva vacuna</h1>
+    <RouterLink class="back" :to="{ name: 'health-list', params: { petId } }">← Volver a salud</RouterLink>
+    <h1>{{ isEdit ? 'Editar vacuna' : 'Nueva vacuna' }}</h1>
 
     <form class="form" @submit.prevent="onSubmit">
       <label class="field">
@@ -87,7 +112,7 @@ async function onSubmit() {
       <p v-if="error" class="err" role="alert">{{ error }}</p>
 
       <div class="actions">
-        <RouterLink class="cancel" :to="{ name: 'pets' }">Cancelar</RouterLink>
+        <RouterLink class="cancel" :to="{ name: 'health-list', params: { petId } }">Cancelar</RouterLink>
         <button type="submit" class="save" :disabled="saving || !canSubmit">
           {{ saving ? 'Guardando…' : 'Guardar' }}
         </button>
@@ -100,6 +125,13 @@ async function onSubmit() {
 .health-form {
   max-width: 480px;
   margin: 0 auto;
+}
+.back {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--color-muted);
+  text-decoration: none;
+  font-size: 0.9rem;
 }
 .muted {
   color: var(--color-muted);

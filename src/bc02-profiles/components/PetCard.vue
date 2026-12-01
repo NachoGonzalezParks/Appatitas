@@ -20,8 +20,8 @@ const speciesLabel = computed(
       <p class="muted">{{ speciesLabel }}<span v-if="pet.breed"> · {{ pet.breed }}</span></p>
     </div>
     <div class="actions">
-      <RouterLink class="action" :to="{ name: 'vaccination-new', params: { petId: pet.id } }">
-        + Vacuna
+      <RouterLink class="action" :to="{ name: 'health-list', params: { petId: pet.id } }">
+        🩺 Salud
       </RouterLink>
       <RouterLink class="action" :to="{ name: 'pet-edit', params: { id: pet.id } }">Editar</RouterLink>
     </div>

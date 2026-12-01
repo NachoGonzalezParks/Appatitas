@@ -22,6 +22,18 @@ export async function getHealthRecords(
   return { data: data ?? [], error }
 }
 
+// Devuelve un único registro de salud por id.
+export async function getHealthRecord(
+  id: string,
+): Promise<{ data: HealthRecord | null; error: Error | null }> {
+  const { data, error } = await supabase
+    .from('health_records')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle()
+  return { data, error }
+}
+
 export async function createHealthRecord(
   input: HealthRecordInsert,
 ): Promise<{ data: HealthRecord | null; error: Error | null }> {

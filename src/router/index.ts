@@ -79,6 +79,12 @@ const privateRoutes: RouteRecordRaw[] = [
     meta: { public: false },
   },
   {
+    path: '/alertas',
+    name: 'alerts-settings',
+    component: () => import('@/bc03-health/pages/AlertsSettingsPage.vue'),
+    meta: { public: false },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/bc01-identity/pages/LoginPage.vue'),

@@ -22,6 +22,18 @@ export async function getHealthRecords(
   return { data: data ?? [], error }
 }
 
+// Devuelve un único registro de salud por id.
+export async function getHealthRecord(
+  id: string,
+): Promise<{ data: HealthRecord | null; error: Error | null }> {
+  const { data, error } = await supabase
+    .from('health_records')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle()
+  return { data, error }
+}
+
 export async function createHealthRecord(
   input: HealthRecordInsert,
 ): Promise<{ data: HealthRecord | null; error: Error | null }> {
@@ -55,4 +67,21 @@ export async function deleteHealthRecord(id: string): Promise<{ error: Error | n
 export async function snoozeHealthRecord(id: string): Promise<{ error: Error | null }> {
   const { error } = await supabase.rpc('snooze_health_record', { p_record_id: id })
   return { error }
+}
+
+// Sube un adjunto clínico (HU-010 · RN-023) al bucket privado `health-records`.
+// Convención de ruta (018_storage_buckets): health-records/{pet_id}/{record_id}/{archivo}
+export async function uploadHealthAttachment(
+  petId: string,
+  recordId: string,
+  file: File,
+): Promise<{ path: string | null; error: Error | null }> {
+  // Nombre saneado para evitar rutas/caracteres problemáticos.
+  const safeName = file.name.replace(/[^\w.\-]+/g, '_')
+  const path = `${petId}/${recordId}/${Date.now()}_${safeName}`
+  const { error } = await supabase.storage
+    .from('health-records')
+    .upload(path, file, { contentType: file.type })
+  if (error) return { path: null, error }
+  return { path, error: null }
 }

@@ -6,6 +6,7 @@ import {
   updateHealthRecord,
   getHealthRecord,
 } from '@/bc03-health/services/health.service'
+import { isValidIsoDate, todayIso } from '@/shared/validation/date'
 
 // HU-007 (S2-01) — Registrar / editar una vacuna de la mascota.
 const route = useRoute()
@@ -28,8 +29,18 @@ const form = reactive({
 const saving = ref(false)
 const error = ref<string | null>(null)
 
+// Fechas válidas: aplicación no futura y vencimiento con año válido (RN QA-S2).
+const datesValid = computed(
+  () =>
+    isValidIsoDate(form.applied_date, { max: todayIso() }) && isValidIsoDate(form.next_due_date),
+)
+
 const canSubmit = computed(
-  () => form.applied_date !== '' && form.vaccine_type !== '' && form.next_due_date !== '',
+  () =>
+    form.applied_date !== '' &&
+    form.vaccine_type !== '' &&
+    form.next_due_date !== '' &&
+    datesValid.value,
 )
 
 // En modo edición, precarga los datos del registro.
@@ -82,7 +93,7 @@ async function onSubmit() {
     <form class="form" @submit.prevent="onSubmit">
       <label class="field">
         <span>Fecha de aplicación *</span>
-        <input v-model="form.applied_date" type="date" />
+        <input v-model="form.applied_date" type="date" :max="todayIso()" />
       </label>
 
       <label class="field">
@@ -109,6 +120,13 @@ async function onSubmit() {
         <input v-model="form.batch_number" type="text" placeholder="Número de lote" />
       </label>
 
+      <p
+        v-if="!datesValid && (form.applied_date !== '' || form.next_due_date !== '')"
+        class="err"
+        role="alert"
+      >
+        Revisá las fechas: la aplicación no puede ser futura y el año debe ser válido.
+      </p>
       <p v-if="error" class="err" role="alert">{{ error }}</p>
 
       <div class="actions">

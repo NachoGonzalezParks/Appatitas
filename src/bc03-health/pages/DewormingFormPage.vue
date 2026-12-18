@@ -6,6 +6,7 @@ import {
   updateHealthRecord,
   getHealthRecord,
 } from '@/bc03-health/services/health.service'
+import { isValidIsoDate, todayIso } from '@/shared/validation/date'
 
 // HU-008 (S2-02) — Registrar / editar una desparasitación.
 const route = useRoute()
@@ -52,8 +53,17 @@ function formatDate(value: string): string {
   return `${d}/${m}/${y}`
 }
 
+// La fecha de aplicación no puede ser futura ni tener un año inválido (RN QA-S2).
+const appliedDateValid = computed(
+  () => form.applied_date === '' || isValidIsoDate(form.applied_date, { max: todayIso() }),
+)
+
 const canSubmit = computed(
-  () => form.applied_date !== '' && form.deworming_type !== '' && form.frequency_days > 0,
+  () =>
+    form.applied_date !== '' &&
+    appliedDateValid.value &&
+    form.deworming_type !== '' &&
+    form.frequency_days > 0,
 )
 
 onMounted(async () => {
@@ -104,7 +114,8 @@ async function onSubmit() {
     <form class="form" @submit.prevent="onSubmit">
       <label class="field">
         <span>Fecha de aplicación *</span>
-        <input v-model="form.applied_date" type="date" />
+        <input v-model="form.applied_date" type="date" :max="todayIso()" />
+        <small v-if="!appliedDateValid" class="err">Ingresá una fecha válida (no futura).</small>
       </label>
 
       <label class="field">

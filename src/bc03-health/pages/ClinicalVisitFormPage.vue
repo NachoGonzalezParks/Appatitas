@@ -7,6 +7,7 @@ import {
   getHealthRecord,
   uploadHealthAttachment,
 } from '@/bc03-health/services/health.service'
+import { isValidIsoDate, todayIso } from '@/shared/validation/date'
 
 // HU-010 (S2-03) — Registrar / editar una consulta clínica, con adjuntos.
 const route = useRoute()
@@ -34,7 +35,16 @@ const saving = ref(false)
 const error = ref<string | null>(null)
 const attachWarning = ref<string | null>(null)
 
-const canSubmit = computed(() => form.applied_date !== '' && form.visit_reason.trim() !== '')
+// Fecha de consulta no futura; próxima cita (opcional) con año válido (RN QA-S2).
+const datesValid = computed(
+  () =>
+    isValidIsoDate(form.applied_date, { max: todayIso() }) &&
+    (form.next_due_date === '' || isValidIsoDate(form.next_due_date)),
+)
+
+const canSubmit = computed(
+  () => form.applied_date !== '' && form.visit_reason.trim() !== '' && datesValid.value,
+)
 
 function onFilesChange(e: Event) {
   attachWarning.value = null
@@ -121,7 +131,7 @@ async function onSubmit() {
     <form class="form" @submit.prevent="onSubmit">
       <label class="field">
         <span>Fecha de la consulta *</span>
-        <input v-model="form.applied_date" type="date" />
+        <input v-model="form.applied_date" type="date" :max="todayIso()" />
       </label>
 
       <label class="field">
@@ -157,6 +167,13 @@ async function onSubmit() {
         </ul>
       </label>
 
+      <p
+        v-if="!datesValid && (form.applied_date !== '' || form.next_due_date !== '')"
+        class="err"
+        role="alert"
+      >
+        Revisá las fechas: la consulta no puede ser futura y el año debe ser válido.
+      </p>
       <p v-if="attachWarning" class="warn" role="alert">{{ attachWarning }}</p>
       <p v-if="error" class="err" role="alert">{{ error }}</p>
 

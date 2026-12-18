@@ -6,6 +6,8 @@ import {
   updateHealthRecord,
   getHealthRecord,
   uploadHealthAttachment,
+  listHealthAttachments,
+  type HealthAttachment,
 } from '@/bc03-health/services/health.service'
 import { isValidIsoDate, todayIso } from '@/shared/validation/date'
 
@@ -31,9 +33,16 @@ const form = reactive({
 })
 
 const files = ref<File[]>([])
+const existing = ref<HealthAttachment[]>([])
 const saving = ref(false)
 const error = ref<string | null>(null)
 const attachWarning = ref<string | null>(null)
+
+async function loadAttachments() {
+  if (!recordId.value) return
+  const { data } = await listHealthAttachments(petId.value, recordId.value)
+  existing.value = data
+}
 
 // Fecha de consulta no futura; próxima cita (opcional) con año válido (RN QA-S2).
 const datesValid = computed(
@@ -78,6 +87,7 @@ onMounted(async () => {
     form.treatment = data.treatment ?? ''
     form.next_due_date = data.next_due_date ?? ''
   }
+  await loadAttachments()
 })
 
 async function onSubmit() {
@@ -159,8 +169,18 @@ async function onSubmit() {
         <input v-model="form.next_due_date" type="date" />
       </label>
 
+      <div v-if="isEdit && existing.length" class="field">
+        <span>Adjuntos guardados</span>
+        <ul class="attachments">
+          <li v-for="a in existing" :key="a.path">
+            <a :href="a.url" target="_blank" rel="noopener noreferrer">📎 {{ a.name }}</a>
+          </li>
+        </ul>
+        <small class="muted">Los enlaces son temporales (válidos ~10 min).</small>
+      </div>
+
       <label class="field">
-        <span>Adjuntos <small class="muted">(hasta 3 · PDF o imagen · 5 MB c/u)</small></span>
+        <span>{{ isEdit && existing.length ? 'Agregar adjuntos' : 'Adjuntos' }} <small class="muted">(hasta 3 · PDF o imagen · 5 MB c/u)</small></span>
         <input type="file" multiple accept="application/pdf,image/png,image/jpeg" @change="onFilesChange" />
         <ul v-if="files.length" class="files">
           <li v-for="f in files" :key="f.name">{{ f.name }}</li>
@@ -228,6 +248,21 @@ async function onSubmit() {
   padding-left: 18px;
   font-size: 0.85rem;
   color: var(--color-muted);
+}
+.attachments {
+  margin: 4px 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.attachments a {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.attachments a:hover {
+  text-decoration: underline;
 }
 .warn {
   color: #b45309;

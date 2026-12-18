@@ -85,3 +85,40 @@ export async function uploadHealthAttachment(
   if (error) return { path: null, error }
   return { path, error: null }
 }
+
+export interface HealthAttachment {
+  name: string
+  path: string
+  url: string
+}
+
+// Lista los adjuntos de un registro con URLs firmadas temporales (HU-010).
+// El bucket es privado: solo el tutor dueño puede listar/firmar (RLS 028).
+export async function listHealthAttachments(
+  petId: string,
+  recordId: string,
+): Promise<{ data: HealthAttachment[]; error: Error | null }> {
+  const folder = `${petId}/${recordId}`
+  const { data: files, error } = await supabase.storage.from('health-records').list(folder)
+  if (error) return { data: [], error }
+
+  // `list` incluye un placeholder sin id para la carpeta vacía; lo excluimos.
+  const entries = (files ?? []).filter((f) => f.id !== null)
+  if (entries.length === 0) return { data: [], error: null }
+
+  const paths = entries.map((f) => `${folder}/${f.name}`)
+  const { data: signed, error: signErr } = await supabase.storage
+    .from('health-records')
+    .createSignedUrls(paths, 60 * 10) // 10 minutos
+
+  if (signErr) return { data: [], error: signErr }
+
+  const result: HealthAttachment[] = (signed ?? [])
+    .map((s, i) => ({
+      name: entries[i].name.replace(/^\d+_/, ''), // quita el prefijo timestamp
+      path: paths[i],
+      url: s.signedUrl,
+    }))
+    .filter((a): a is HealthAttachment => a.url !== null)
+  return { data: result, error: null }
+}

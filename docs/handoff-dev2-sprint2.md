@@ -37,14 +37,18 @@ tarjeta de mascota (`PetCard.vue` → 🩺 Salud) y a Alertas desde el inicio.
 
 ## 2. Qué falta de Sprint 2
 
-- **HU-011 Pasaporte compartido** — es lo único grande que queda. **Coordinar con
-  Trini (dev1):** necesita migración nueva (`passport_shares`), ruta pública
-  `/passport/:hash` y **RLS para rol `anon`** (lectura sólo si no expiró). No está
-  empezado. Detalle en `docs/sprint-2-plan.md §2.5`.
-- **Ver / descargar adjuntos clínicos** — hoy se *suben* al bucket privado
-  `health-records` (ruta `{pet_id}/{record_id}/{archivo}`) pero no hay pantalla
-  para verlos. Hace falta **signed URLs**. Queda atado al pasaporte / vista de
-  detalle.
+- **HU-011 Pasaporte compartido** — 🟢 **FRONTEND HECHO** (Nacho, rama
+  `feature/S2-passport-y-fixes`, commit `5b56000`): `PassportPage.vue` (vista
+  pública `/passport/:hash` de solo lectura) + `PassportShareCard.vue` (el tutor
+  genera/copia/revoca enlaces). Usa el `passport.service.ts` que ya existía. La
+  migración `passport_shares` + RPC `create_passport_share` ya estaban.
+  🔴 **Bloqueo restante (dev1):** la RLS sólo da acceso `anon` a `passport_shares`,
+  no a `pets`/`health_records`, así que la vista pública para un visitante anónimo
+  todavía no trae datos. Detalle y solución propuesta en
+  `docs/handoff-dev2-to-dev1-passport-anon-rls.md`.
+- **Ver / descargar adjuntos clínicos** — 🟢 **HECHO** (commit `441e373`):
+  `listHealthAttachments` genera signed URLs (10 min) y `ClinicalVisitFormPage`
+  (edición) lista los adjuntos guardados como enlaces "ver".
 
 ---
 
@@ -56,8 +60,9 @@ tarjeta de mascota (`PetCard.vue` → 🩺 Salud) y a Alertas desde el inicio.
   ni filtro por tipo todavía. Si querés volver al diseño del plan, es refactor de
   esa pantalla.
 - **Editar consulta clínica:** sólo edita los campos de texto y permite sumar
-  adjuntos nuevos; **no** lista ni borra los adjuntos ya subidos (pendiente, va con
-  las signed URLs).
+  adjuntos nuevos. 🟢 **Actualizado (commit `441e373`):** ahora **lista** los
+  adjuntos ya subidos con enlaces "ver" (signed URLs). Borrar adjuntos existentes
+  sigue pendiente (menor).
 - **Tipos de Supabase:** agregué `alert_preferences` a mano en
   `src/shared/types/supabase.types.ts` porque la migración 023 existía pero los
   tipos generados no estaban al día. Si regenerás los tipos, verificá que siga.
@@ -76,11 +81,15 @@ listas`), pero lo dejo acá completo para que no dependa de pasártelo por fuera
 ### 4.1 Bug de validación + falta plan de testing
 
 - **Bug concreto:** el campo **Fecha de nacimiento** (alta de mascota) acepta un
-  **año de 6 dígitos** (ej. `202111`) y lo **guarda así**. El input `type="date"`
-  del navegador permite años largos; hay que validar explícitamente, no alcanza con
-  el tipo de campo.
+  **año de 6 dígitos** (ej. `202111`) y lo **guarda así**. 🟢 **CORREGIDO**
+  (commit `146630a`): validador reutilizable `src/shared/validation/date.ts`
+  (`isValidIsoDate`: año de 4 dígitos, fecha real, rango min/max) aplicado en alta
+  de mascota + los 3 forms de salud, con `:max` en los inputs, hint inline y gating
+  del botón Guardar.
 - **Falta validación de formularios en general:** años de 4 dígitos, rangos
   razonables (no fecha futura para nacimiento), pesos positivos, requeridos.
+  *(Fechas cubiertas por el fix de arriba; pesos/requeridos ya tenían gating en
+  `canSubmit`. El resto —p.ej. longitudes— queda como mejora futura.)*
 - **Plan de testing en dos capas:**
   - Unit / componente (Vitest + Vue Test Utils): ya lo usamos, extender a
     validaciones.

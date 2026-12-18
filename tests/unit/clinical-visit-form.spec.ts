@@ -6,18 +6,25 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }))
 
-const { createHealthRecord, updateHealthRecord, getHealthRecord, uploadHealthAttachment } =
-  vi.hoisted(() => ({
-    createHealthRecord: vi.fn().mockResolvedValue({ data: { id: 'r1' }, error: null }),
-    updateHealthRecord: vi.fn().mockResolvedValue({ data: { id: 'r1' }, error: null }),
-    getHealthRecord: vi.fn().mockResolvedValue({ data: null, error: null }),
-    uploadHealthAttachment: vi.fn().mockResolvedValue({ path: 'ok', error: null }),
-  }))
+const {
+  createHealthRecord,
+  updateHealthRecord,
+  getHealthRecord,
+  uploadHealthAttachment,
+  listHealthAttachments,
+} = vi.hoisted(() => ({
+  createHealthRecord: vi.fn().mockResolvedValue({ data: { id: 'r1' }, error: null }),
+  updateHealthRecord: vi.fn().mockResolvedValue({ data: { id: 'r1' }, error: null }),
+  getHealthRecord: vi.fn().mockResolvedValue({ data: null, error: null }),
+  uploadHealthAttachment: vi.fn().mockResolvedValue({ path: 'ok', error: null }),
+  listHealthAttachments: vi.fn().mockResolvedValue({ data: [], error: null }),
+}))
 vi.mock('@/bc03-health/services/health.service', () => ({
   createHealthRecord,
   updateHealthRecord,
   getHealthRecord,
   uploadHealthAttachment,
+  listHealthAttachments,
 }))
 
 import ClinicalVisitFormPage from '@/bc03-health/pages/ClinicalVisitFormPage.vue'

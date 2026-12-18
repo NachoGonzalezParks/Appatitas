@@ -7,6 +7,7 @@ import {
   deleteHealthRecord,
   type HealthRecord,
 } from '@/bc03-health/services/health.service'
+import PassportShareCard from '@/bc03-health/components/PassportShareCard.vue'
 
 // HU-007 — Historial de salud de la mascota (ver / editar / eliminar registros).
 const route = useRoute()
@@ -98,6 +99,8 @@ onMounted(load)
       <RouterLink class="add" :to="{ name: 'deworming-new', params: { petId } }">+ Desparasitación</RouterLink>
       <RouterLink class="add" :to="{ name: 'clinical-new', params: { petId } }">+ Consulta</RouterLink>
     </nav>
+
+    <PassportShareCard :pet-id="petId" />
 
     <p v-if="loading" class="muted">Cargando…</p>
     <p v-else-if="error" class="err" role="alert">{{ error }}</p>

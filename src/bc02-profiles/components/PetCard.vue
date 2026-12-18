@@ -19,7 +19,12 @@ const speciesLabel = computed(
       <h3>{{ pet.name }}</h3>
       <p class="muted">{{ speciesLabel }}<span v-if="pet.breed"> · {{ pet.breed }}</span></p>
     </div>
-    <RouterLink class="edit" :to="{ name: 'pet-edit', params: { id: pet.id } }">Editar</RouterLink>
+    <div class="actions">
+      <RouterLink class="action" :to="{ name: 'health-list', params: { petId: pet.id } }">
+        🩺 Salud
+      </RouterLink>
+      <RouterLink class="action" :to="{ name: 'pet-edit', params: { id: pet.id } }">Editar</RouterLink>
+    </div>
   </article>
 </template>
 
@@ -59,8 +64,17 @@ const speciesLabel = computed(
   margin: 2px 0 0;
   color: var(--color-muted);
 }
-.edit {
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.action {
   color: var(--color-primary);
   text-decoration: none;
+  font-size: 0.9rem;
+  white-space: nowrap;
 }
 </style>

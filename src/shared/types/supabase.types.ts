@@ -43,6 +43,7 @@ export type Database = {
           phone: string | null
           avatar_url: string | null
           location_id: string | null
+          alert_preferences: Record<string, boolean>
           created_at: string
           updated_at: string
         }
@@ -54,6 +55,7 @@ export type Database = {
           phone?: string | null
           avatar_url?: string | null
           location_id?: string | null
+          alert_preferences?: Record<string, boolean>
           created_at?: string
           updated_at?: string
         }
@@ -65,6 +67,7 @@ export type Database = {
           phone?: string | null
           avatar_url?: string | null
           location_id?: string | null
+          alert_preferences?: Record<string, boolean>
           created_at?: string
           updated_at?: string
         }

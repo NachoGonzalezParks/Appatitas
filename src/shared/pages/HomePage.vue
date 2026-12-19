@@ -26,6 +26,7 @@ async function onLogout() {
       <RouterLink class="tile" to="/mascotas">🐾 Mis mascotas</RouterLink>
       <RouterLink class="tile" to="/alertas">🔔 Alertas de salud</RouterLink>
       <RouterLink class="tile" to="/mapa">🗺️ Mapa comunitario</RouterLink>
+      <RouterLink class="tile" to="/reportar-perdida">📣 Reportar perdida</RouterLink>
       <RouterLink class="tile" to="/encontrada">🐕 Reportar encontrada</RouterLink>
     </nav>
 

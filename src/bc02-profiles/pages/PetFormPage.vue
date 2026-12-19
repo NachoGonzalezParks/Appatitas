@@ -12,6 +12,9 @@ import {
 } from '../services/pet.service'
 import PhotoUploader from '../components/PhotoUploader.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
+import { isValidIsoDate, todayIso } from '@/shared/validation/date'
+
+const BIRTH_MIN = '1990-01-01'
 
 // HU-003 (alta) / HU-004 (edición) — Formulario de mascota.
 const route = useRoute()
@@ -38,11 +41,17 @@ const error = ref<string | null>(null)
 const showDelete = ref(false)
 const deleting = ref(false)
 
+// La fecha de nacimiento no puede ser futura ni tener un año inválido (RN QA-S2).
+const birthDateValid = computed(
+  () => form.birth_date === '' || isValidIsoDate(form.birth_date, { min: BIRTH_MIN, max: todayIso() }),
+)
+
 const canSubmit = computed(
   () =>
     form.name.trim() !== '' &&
     form.breed.trim() !== '' &&
     form.birth_date !== '' &&
+    birthDateValid.value &&
     form.sex !== '' &&
     form.weight_kg !== null &&
     form.weight_kg > 0,
@@ -144,7 +153,8 @@ async function onConfirmDelete() {
       <div class="grid2">
         <label class="field">
           <span>Fecha de nacimiento *</span>
-          <input v-model="form.birth_date" type="date" />
+          <input v-model="form.birth_date" type="date" :min="BIRTH_MIN" :max="todayIso()" />
+          <small v-if="!birthDateValid" class="err-hint">Ingresá una fecha válida (no futura).</small>
         </label>
         <label class="field">
           <span>Sexo *</span>
@@ -243,6 +253,9 @@ async function onConfirmDelete() {
 .err {
   color: #dc2626;
   margin: 0;
+}
+.err-hint {
+  color: #dc2626;
 }
 .actions {
   display: flex;

@@ -8,7 +8,32 @@ export interface LostReportWithLocation extends LostReport {
   locations: {
     coordinates: unknown
     address: string | null
+    neighborhood: string | null
   } | null
+}
+
+// Crea una fila en `locations` desde el cliente a partir de lat/lng (HU-012, HU-014).
+// Reutiliza el patrón EWKT de tutor.service (`SRID=4326;POINT(lng lat)`), que es
+// lo que espera la columna GEOGRAPHY(POINT,4326). Devuelve el id para usar como
+// `location_id` del reporte.
+export async function createLocation(input: {
+  lat: number
+  lng: number
+  address?: string | null
+  neighborhood?: string | null
+  city?: string | null
+}): Promise<{ data: { id: string } | null; error: Error | null }> {
+  const { data, error } = await supabase
+    .from('locations')
+    .insert({
+      coordinates: `SRID=4326;POINT(${input.lng} ${input.lat})`,
+      address: input.address ?? null,
+      neighborhood: input.neighborhood ?? null,
+      city: input.city ?? 'Córdoba',
+    })
+    .select('id')
+    .single()
+  return { data, error }
 }
 
 // Crea un reporte de pérdida o de mascota encontrada (HU-012, HU-014).
@@ -33,7 +58,7 @@ export async function getLostReports(filters?: {
 }): Promise<{ data: LostReportWithLocation[]; error: Error | null }> {
   let query = supabase
     .from('lost_reports')
-    .select('*, locations(coordinates, address)')
+    .select('*, locations(coordinates, address, neighborhood)')
     .eq('status', 'lost')
     .eq('type', 'lost')
     .order('created_at', { ascending: false })
@@ -51,7 +76,7 @@ export async function getLostReportById(
 ): Promise<{ data: LostReportWithLocation | null; error: Error | null }> {
   const { data, error } = await supabase
     .from('lost_reports')
-    .select('*, locations(coordinates, address)')
+    .select('*, locations(coordinates, address, neighborhood)')
     .eq('id', id)
     .maybeSingle()
   return { data: data as LostReportWithLocation | null, error }

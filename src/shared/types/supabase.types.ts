@@ -738,6 +738,32 @@ export type Database = {
         Args: { p_hash: string }
         Returns: Json | null
       }
+      lost_reports_near: {
+        Args: {
+          p_lat: number
+          p_lng: number
+          p_radius_m?: number
+          p_species?: string
+          p_since?: string
+        }
+        Returns: {
+          id: string
+          name: string
+          species: string
+          breed: string | null
+          color: string | null
+          sex: string | null
+          incident_date: string
+          behavior: string | null
+          contact_phone: string
+          reward_ars: number | null
+          photo_url: string | null
+          neighborhood: string | null
+          lat: number
+          lng: number
+          distance_m: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

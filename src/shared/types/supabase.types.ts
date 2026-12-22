@@ -708,6 +708,24 @@ export type Database = {
         Args: { p_pet_id: string }
         Returns: undefined
       }
+      create_found_report: {
+        Args: {
+          p_name: string
+          p_species: string
+          p_incident_date: string
+          p_contact_phone: string
+          p_lat?: number
+          p_lng?: number
+          p_address?: string
+          p_neighborhood?: string
+          p_breed?: string
+          p_color?: string
+          p_sex?: string
+          p_behavior?: string
+          p_photo_url?: string
+        }
+        Returns: string
+      }
       snooze_health_record: {
         Args: { p_record_id: string }
         Returns: undefined

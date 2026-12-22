@@ -716,6 +716,10 @@ export type Database = {
         Args: { p_pet_id: string; p_duration_days?: number }
         Returns: string
       }
+      get_passport_by_hash: {
+        Args: { p_hash: string }
+        Returns: Json | null
+      }
     }
     Enums: {
       [_ in never]: never

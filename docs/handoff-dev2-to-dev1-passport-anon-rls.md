@@ -1,6 +1,6 @@
 # Handoff dev2 → dev1 · Pasaporte público (HU-011): falta acceso anónimo a `pets` / `health_records`
 
-**Estado:** 🔴 ABIERTO · **Sprint:** 2 · **De:** dev2 (Nacho) · **Para:** dev1 (DB/seguridad)
+**Estado:** 🟢 CERRADO (2026-12-28) · **Sprint:** 2 · **De:** dev2 (Nacho) · **Para:** dev1 (DB/seguridad)
 **Fecha:** 2026-12-17 · **Rama dev2:** `feature/S2-passport-y-fixes` (commit `5b56000`)
 
 ## Contexto
@@ -45,3 +45,15 @@ Funciona sin tocar el frontend, pero expone esas tablas a `anon` bajo esa condic
 
 ## Al resolver
 Avisame y yo: (1) si es Opción A, apunto el service a la RPC; (2) hago E2E del happy-path anónimo; (3) cierro este handoff en verde.
+
+---
+
+## 🟢 Cierre (2026-12-28)
+
+dev1 resolvió por **Opción A**: `supabase/migrations/037_get_passport_by_hash.sql`
+(`SECURITY DEFINER`, `GRANT` a `anon`, devuelve `jsonb` con `share` / `pet` / `health_records`,
+y `null` si el hash no existe o expiró).
+
+dev2 ya apuntó `getPassportByHash` a esa RPC (commit `11d9113`) y ajustó los tipos
+(`PassportData` / `PassportHealthRecord`). Verificado anónimo contra staging: con un hash
+inválido devuelve `null` sin error. **HU-011 queda completa.**

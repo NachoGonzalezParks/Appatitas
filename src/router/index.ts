@@ -85,6 +85,12 @@ const privateRoutes: RouteRecordRaw[] = [
     meta: { public: false },
   },
   {
+    path: '/reportar-perdida',
+    name: 'lost-report-new',
+    component: () => import('@/bc04-community/pages/LostPetFormPage.vue'),
+    meta: { public: false },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/bc01-identity/pages/LoginPage.vue'),

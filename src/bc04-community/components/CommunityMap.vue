@@ -3,6 +3,7 @@ import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { NearbyReport } from '@/bc04-community/services/lost-report.service'
+import { buildReportPopup } from '@/bc04-community/utils/report-popup'
 
 // HU-013 — Mapa con pines de reportes cercanos (Leaflet + OpenStreetMap).
 // Las coordenadas llegan de la RPC `lost_reports_near` (dev1): `locations`
@@ -29,18 +30,6 @@ function pin(color: string) {
   })
 }
 
-function waUrl(phone: string): string {
-  let d = (phone || '').replace(/\D/g, '')
-  if (!d) return ''
-  if (!d.startsWith('54')) d = `54${d}`
-  return `https://wa.me/${d}`
-}
-
-function formatDate(v: string): string {
-  const [y, m, d] = v.split('-')
-  return `${d}/${m}/${y}`
-}
-
 function draw() {
   if (!map) return
   layer?.clearLayers()
@@ -58,15 +47,8 @@ function draw() {
     .addTo(layer as L.LayerGroup)
 
   for (const r of props.reports) {
-    const wa = waUrl(r.contact_phone)
-    const html = `
-      <strong>${r.name}</strong><br>
-      ${r.species}${r.breed ? ` · ${r.breed}` : ''}<br>
-      Visto: ${formatDate(r.incident_date)}<br>
-      ${Math.round(r.distance_m)} m
-      ${wa ? `<br><a href="${wa}" target="_blank" rel="noopener noreferrer">💬 Tengo información</a>` : ''}`
     L.marker([r.lat, r.lng], { icon: pin('#dc2626') })
-      .bindPopup(html)
+      .bindPopup(buildReportPopup(r))
       .addTo(layer as L.LayerGroup)
   }
 

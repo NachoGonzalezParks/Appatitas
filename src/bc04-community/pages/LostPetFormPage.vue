@@ -46,6 +46,7 @@ onMounted(() => {
 
 // Al elegir una mascota registrada, precarga sus datos (editables).
 function onPickPet() {
+  skipPetPhoto.value = false
   const pet = petStore.pets.find((p) => p.id === linkedPetId.value)
   if (!pet) return
   form.name = pet.name
@@ -87,12 +88,52 @@ const canSubmit = computed(
     dateValid.value,
 )
 
+// Tras un fallo al copiar la foto, el siguiente envío publica sin ella: un reporte de
+// mascota perdida es urgente y no puede quedar trabado por la imagen.
+const skipPetPhoto = ref(false)
+
+async function copyPetPhoto(signedUrl: string): Promise<string | null> {
+  try {
+    const res = await fetch(signedUrl)
+    if (!res.ok) return null
+    const blob = await res.blob()
+    const { url } = await uploadReportPhoto(new File([blob], 'foto', { type: blob.type }))
+    return url
+  } catch {
+    return null
+  }
+}
+
 async function onSubmit() {
   if (!canSubmit.value) return
   saving.value = true
   error.value = null
 
-  // 1) Ubicación (opcional): si el usuario eligió un punto, se crea la fila.
+  // 1) Foto: la subida manual manda; si no hay y se vinculó una mascota, se copia la
+  //    suya al bucket público `reports` (la original es privada y nadie más la vería).
+  let photoUrl: string | null = null
+  if (photo.value) {
+    const { url, error: upErr } = await uploadReportPhoto(photo.value)
+    if (upErr) {
+      saving.value = false
+      error.value = upErr.message || 'No se pudo subir la foto.'
+      return
+    }
+    photoUrl = url
+  } else {
+    const pet = petStore.pets.find((p) => p.id === linkedPetId.value)
+    if (pet?.photo_url && !skipPetPhoto.value) {
+      photoUrl = await copyPetPhoto(pet.photo_url)
+      if (!photoUrl) {
+        saving.value = false
+        skipPetPhoto.value = true
+        error.value = 'No pudimos usar la foto de la mascota. Subí una, o publicá de nuevo para seguir sin foto.'
+        return
+      }
+    }
+  }
+
+  // 2) Ubicación (opcional): si el usuario eligió un punto, se crea la fila.
   let locationId: string | null = null
   if (location.value) {
     const { data: loc, error: locErr } = await createLocation(location.value)
@@ -102,20 +143,6 @@ async function onSubmit() {
       return
     }
     locationId = loc.id
-  }
-
-  // 2) Foto: la subida manual manda; si no hay y se vinculó una mascota
-  //    registrada, se reusa la foto que ya tiene en el bucket `pets`.
-  const pet = petStore.pets.find((p) => p.id === linkedPetId.value)
-  let photoUrl: string | null = pet?.photo_url ?? null
-  if (photo.value) {
-    const { url, error: upErr } = await uploadReportPhoto(photo.value)
-    if (upErr) {
-      saving.value = false
-      error.value = upErr.message || 'No se pudo subir la foto.'
-      return
-    }
-    photoUrl = url
   }
 
   const { data, error: err } = await createLostReport({

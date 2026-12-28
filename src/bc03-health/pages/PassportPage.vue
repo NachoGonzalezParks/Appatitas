@@ -15,6 +15,8 @@ const route = useRoute()
 const hash = route.params.hash as string
 
 const loading = ref(true)
+// El bucket `pets` es privado: sin sesión la foto puede no cargar (depende de dev1).
+const photoFailed = ref(false)
 const data = ref<PassportData | null>(null)
 
 onMounted(async () => {
@@ -79,7 +81,7 @@ const upcoming = computed(() =>
     <template v-else>
       <header class="pet-head">
         <div class="avatar">
-          <img v-if="pet.photo_url" :src="pet.photo_url" alt="" />
+          <img v-if="pet.photo_url && !photoFailed" :src="pet.photo_url" alt="" @error="photoFailed = true" />
           <span v-else aria-hidden="true">🐾</span>
         </div>
         <div>

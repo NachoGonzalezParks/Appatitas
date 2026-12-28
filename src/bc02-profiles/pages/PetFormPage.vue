@@ -104,6 +104,14 @@ async function onSubmit() {
     error.value = 'No se pudo guardar la mascota. Intentá de nuevo.'
     return
   }
+  if (result.photoError) {
+    // La mascota ya existe: pasamos a edición para que reintentar no la duplique.
+    error.value = 'Guardamos la mascota, pero no se pudo subir la foto. Probá de nuevo.'
+    if (!isEdit.value && result.data) {
+      await router.replace({ name: 'pet-edit', params: { id: result.data.id } })
+    }
+    return
+  }
   router.push({ name: 'pets' })
 }
 

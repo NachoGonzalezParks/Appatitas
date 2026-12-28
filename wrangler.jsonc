@@ -1,0 +1,12 @@
+// Despliegue en Cloudflare Workers (static assets). Lo que importa para la SPA es
+// `not_found_handling`: cualquier ruta que no sea un archivo de dist/ devuelve index.html,
+// y vue-router (modo history) resuelve la ruta en el navegador. Va ADENTRO de `assets`.
+// Ver docs/rfcs/RFC-005-plataforma-de-despliegue.md, parte A.
+{
+  "name": "appatitas",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

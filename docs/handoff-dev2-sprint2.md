@@ -42,10 +42,10 @@ tarjeta de mascota (`PetCard.vue` → 🩺 Salud) y a Alertas desde el inicio.
   pública `/passport/:hash` de solo lectura) + `PassportShareCard.vue` (el tutor
   genera/copia/revoca enlaces). Usa el `passport.service.ts` que ya existía. La
   migración `passport_shares` + RPC `create_passport_share` ya estaban.
-  🔴 **Bloqueo restante (dev1):** la RLS sólo da acceso `anon` a `passport_shares`,
-  no a `pets`/`health_records`, así que la vista pública para un visitante anónimo
-  todavía no trae datos. Detalle y solución propuesta en
-  `docs/handoff-dev2-to-dev1-passport-anon-rls.md`.
+  🟢 **Bloqueo resuelto (2026-12-28):** dev1 agregó la RPC `get_passport_by_hash`
+  (`037_get_passport_by_hash.sql`, SECURITY DEFINER, GRANT a `anon`) y dev2 apuntó
+  `getPassportByHash` a ella. La vista pública ya trae datos sin sesión. Ver
+  `docs/handoff-dev2-to-dev1-passport-anon-rls.md` (cerrado). **HU-011 completa.**
 - **Ver / descargar adjuntos clínicos** — 🟢 **HECHO** (commit `441e373`):
   `listHealthAttachments` genera signed URLs (10 min) y `ClinicalVisitFormPage`
   (edición) lista los adjuntos guardados como enlaces "ver".

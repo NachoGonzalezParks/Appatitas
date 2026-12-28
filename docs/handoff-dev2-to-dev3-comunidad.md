@@ -1,6 +1,6 @@
 # Handoff dev2 → dev3 · Comunidad (Sprint 3): disparo de las Edge Functions
 
-**Estado:** 🟡 ABIERTO (consulta) · **Sprint:** 3 · **De:** dev2 (Nacho) · **Para:** dev3 (integraciones)
+**Estado:** 🟢 CERRADO (2026-12-28) · **Sprint:** 3 · **De:** dev2 (Nacho) · **Para:** dev3 (integraciones)
 **Fecha:** 2026-12-19 · **Rama dev2:** `feature/S3-comunidad-frontend`
 
 El frontend de Comunidad ya crea los reportes en `lost_reports`. Necesito confirmar **quién
@@ -30,3 +30,11 @@ configurado como Database Webhook en el dashboard, fuera del repo) — por eso p
 ## Al resolver
 Si es (2), cableo las invocaciones en `LostPetFormPage`, `FoundPetFormPage` y el cierre de
 `ReportCard`, y cierro este handoff.
+
+---
+
+## 🟢 Cierre (2026-12-28)
+
+dev3 respondió: las tres functions se disparan por **webhooks de base**; el frontend **no hace
+nada más** (opción 1). Queda como estaba: no se invoca `supabase.functions.invoke(...)` desde el
+front, para no duplicar el disparo. Sin cambios de código.

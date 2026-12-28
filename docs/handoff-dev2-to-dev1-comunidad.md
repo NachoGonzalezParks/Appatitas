@@ -1,6 +1,6 @@
 # Handoff dev2 → dev1 · Comunidad (Sprint 3): RPC geoespacial del mapa + bucket de fotos
 
-**Estado:** 🔴 ABIERTO · **Sprint:** 3 · **De:** dev2 (Nacho) · **Para:** dev1 (DB/seguridad)
+**Estado:** 🟢 CERRADO (2026-12-28) · **Sprint:** 3 · **De:** dev2 (Nacho) · **Para:** dev1 (DB/seguridad)
 **Fecha:** 2026-12-19 · **Rama dev2:** `feature/S3-comunidad-frontend`
 
 El frontend de Comunidad (HU-012/013/014/015) quedó entregado. Dos cosas de la capa de
@@ -53,3 +53,22 @@ ambos formularios.
 ## Al resolver
 Avisá y: (1) apunto el service a `lost_reports_near` + agrego el mapa Leaflet; (2) sumo la subida de
 foto; (3) cierro este handoff.
+
+---
+
+## 🟢 Cierre (2026-12-28)
+
+dev1 entregó las tres piezas y dev2 ya las consume (commit `11d9113`):
+
+| Pedido | Entregado | Uso en el front |
+|---|---|---|
+| RPC geoespacial | `039_lost_reports_near.sql` | `getLostReportsNear` + mapa Leaflet con pines y radio 5/10/20 km |
+| Bucket de fotos | `040_storage_reports_bucket.sql` (`reports`, INSERT anon) | `uploadReportPhoto` en los formularios de perdida y encontrada |
+| *(extra)* reporte anónimo con ubicación | `038_create_found_report.sql` | `createFoundReport` en HU-014 |
+
+El tercero salió del review de la PR de Sprint 3: `createLocation` no sirve para el visitante
+anónimo porque la policy de INSERT de `locations` exige sesión (`015_rls.sql`), así que el reporte
+quedaba sin punto y el motor de matches no tenía contra qué calcular los 3 km.
+
+Verificado anónimo contra staging: `lost_reports_near` responde OK y `create_found_report` es
+ejecutable por `anon` (rechaza especie inválida sin insertar).

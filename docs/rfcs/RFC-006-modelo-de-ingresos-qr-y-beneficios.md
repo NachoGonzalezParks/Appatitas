@@ -5,7 +5,7 @@
 **Fecha:** 2026-12-20 · **Actualizada:** 2026-12-28
 **Reemplaza:** el alcance de producto de la PR #60 (planes de Sprint 6 y 7), cerrada sin mergear el 22/12. Esos planes se reescriben después de aprobar esta RFC.
 
-> **Cómo leer esta RFC.** La sección "Decisión" reúne lo acordado en la reunión del equipo de diciembre de 2026 y las definiciones que Ale agregó el 28/12 (valores, cupones, zonas, datos del QR y orden de implementación), que el equipo y la PO todavía tienen que confirmar. Lo marcado **[IA]** es una propuesta de diseño del asistente para completar los huecos y se debe validar. La sección "Pendiente de definir" junta lo que falta resolver con la PO.
+> **Cómo leer esta RFC.** La sección "Decisión" reúne lo acordado en la reunión del equipo de diciembre de 2026 y las definiciones que Ale agregó el 28/12 (valores, cupones, zonas, datos del QR y orden de implementación), ya aprobadas por la PO. Falta la revisión de dev1 y dev2. Lo marcado **[IA]** es una propuesta de diseño del asistente para completar los huecos y se debe validar. La sección "Pendiente de definir" junta lo que falta resolver con la PO.
 
 ---
 
@@ -173,6 +173,27 @@ La numeración sigue la última existente (HU-021). Los números de la PR #60 qu
 | HU-029 | Proveedor | Validar y confirmar un cupón presencial |
 | HU-030 | Admin | Abonos destacados (zonas, cupos, períodos) y liquidación mensual a los negocios |
 | HU-031 | Admin | Configurar valores por defecto y acuerdos comerciales por proveedor |
+
+### Criterios de aceptación: QR gratis [IA]
+
+Se detallan las dos primeras historias que se van a programar. Las demás se completan antes de empezar cada etapa.
+
+**HU-022 · QR de identificación de la mascota (tutor)**
+- Cada mascota tiene un QR que el tutor puede ver, descargar e imprimir gratis, incluidas las mascotas ya cargadas.
+- El tutor elige qué mostrar: nombre, foto (opcional) y uno o varios contactos (teléfono, WhatsApp, Instagram, Facebook, mail).
+- La página no se publica hasta que haya al menos un contacto elegido.
+- El mail de la cuenta no se muestra salvo que el tutor lo elija.
+- Los cambios se reflejan sin volver a imprimir el QR.
+- El tutor puede desactivar el QR y volver a activarlo.
+- Si la mascota se da de baja o se elimina la cuenta, la página deja de mostrar sus datos.
+
+**HU-023 · Página pública del QR (cualquier persona)**
+- Se abre en `/q/:codigo` desde cualquier celular, sin instalar la app ni iniciar sesión.
+- Muestra sólo lo que eligió el tutor, con botones de contacto directo.
+- Nunca muestra la dirección ni el historial de salud.
+- Si la mascota tiene un reporte de pérdida activo, lo destaca.
+- Un código inexistente, desactivado o sin publicar muestra un mensaje neutro, sin datos.
+- Los buscadores no la indexan.
 
 ### Modificadas
 

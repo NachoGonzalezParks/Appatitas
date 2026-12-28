@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { authStore } from '@/stores/auth.store'
+import { signPetPhotos, uploadPetPhoto } from './pet-photo.service'
 import type { Database } from '@/shared/types/supabase.types'
 
 // Servicio de mascotas (HU-003 registro, HU-004 edición/baja).
@@ -30,22 +31,9 @@ export async function getPet(id: string): Promise<{ data: Pet | null; error: Err
     .eq('id', id)
     .is('deleted_at', null)
     .maybeSingle()
-  return { data, error }
-}
-
-// Sube la foto (única · RN-024) al bucket `pets` y devuelve la URL pública.
-export async function uploadPetPhoto(
-  petId: string,
-  file: File,
-): Promise<{ url: string | null; error: Error | null }> {
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
-  const path = `${petId}/photo.${ext}`
-  const { error } = await supabase.storage
-    .from('pets')
-    .upload(path, file, { upsert: true, contentType: file.type })
-  if (error) return { url: null, error }
-  const { data } = supabase.storage.from('pets').getPublicUrl(path)
-  return { url: `${data.publicUrl}?v=${Date.now()}`, error: null }
+  if (error || !data) return { data: null, error }
+  const [pet] = await signPetPhotos([data])
+  return { data: pet, error: null }
 }
 
 function toRow(input: PetInput) {
@@ -61,33 +49,40 @@ function toRow(input: PetInput) {
   }
 }
 
+// `photoError`: la mascota se guardó pero la foto no. No va en `error` para que la
+// pantalla no reintente el alta y duplique la mascota.
+export interface PetSaveResult {
+  data: Pet | null
+  error: Error | null
+  photoError: Error | null
+}
+
 export async function createPet(
   input: PetInput,
   photo: File | null,
-): Promise<{ data: Pet | null; error: Error | null }> {
+): Promise<PetSaveResult> {
   const uid = authStore.user?.id
-  if (!uid) return { data: null, error: new Error('Sin sesión') }
+  if (!uid) return { data: null, error: new Error('Sin sesión'), photoError: null }
 
   const { data, error } = await supabase
     .from('pets')
     .insert({ user_id: uid, ...toRow(input) })
     .select('*')
     .single()
-  if (error || !data) return { data: null, error }
+  if (error || !data) return { data: null, error, photoError: null }
 
-  if (photo) {
-    const { url } = await uploadPetPhoto(data.id, photo)
-    if (url) {
-      const { data: updated } = await supabase
-        .from('pets')
-        .update({ photo_url: url })
-        .eq('id', data.id)
-        .select('*')
-        .single()
-      return { data: updated ?? data, error: null }
-    }
-  }
-  return { data, error: null }
+  if (!photo) return { data, error: null, photoError: null }
+
+  const { url, error: uploadError } = await uploadPetPhoto(data.id, photo)
+  if (!url) return { data, error: null, photoError: uploadError }
+
+  const { data: updated, error: updateError } = await supabase
+    .from('pets')
+    .update({ photo_url: url })
+    .eq('id', data.id)
+    .select('*')
+    .single()
+  return { data: updated ?? data, error: null, photoError: updateError }
 }
 
 export async function softDeletePet(id: string): Promise<{ error: Error | null }> {
@@ -99,11 +94,13 @@ export async function updatePet(
   id: string,
   input: PetInput,
   photo: File | null,
-): Promise<{ data: Pet | null; error: Error | null }> {
+): Promise<PetSaveResult> {
   let photoUrl: string | undefined
+  let photoError: Error | null = null
   if (photo) {
-    const { url } = await uploadPetPhoto(id, photo)
+    const { url, error: uploadError } = await uploadPetPhoto(id, photo)
     if (url) photoUrl = url
+    else photoError = uploadError
   }
 
   const { data, error } = await supabase
@@ -116,5 +113,5 @@ export async function updatePet(
     .eq('id', id)
     .select('*')
     .single()
-  return { data, error }
+  return { data, error, photoError }
 }

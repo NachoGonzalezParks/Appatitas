@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { supabase } from '../lib/supabase'
 import { authStore } from './auth.store'
+import { signPetPhotos } from '@/bc02-profiles/services/pet-photo.service'
 import type { Database } from '../shared/types/supabase.types'
 
 // Tipo de mascota derivado de los tipos generados (única fuente de verdad).
@@ -31,7 +32,7 @@ export async function loadPets() {
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
 
-  petStore.pets = data ?? []
+  petStore.pets = await signPetPhotos(data ?? [])
   petStore.loading = false
 }
 

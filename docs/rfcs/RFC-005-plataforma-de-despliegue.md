@@ -1,10 +1,25 @@
 # RFC-005: Dónde y cómo desplegamos Bafri
 
-**Estado:** Borrador, para revisión del equipo
+**Estado:** Aprobado por el equipo (2026-12-28), pendiente de incorporar al corpus
 **Autor:** Ale (dev3)
 **Fecha:** 2026-12-13
 **Aprobación requerida:** **Todo el equipo** — `SDD_LOCK.md` §4.1, fila *"Cambio de proveedor
 tecnológico"* (ADR nuevo + `system-architecture`)
+
+---
+
+## Resolución
+
+| Decisión | Resultado |
+|---|---|
+| **1. Plataforma del front** | **Cloudflare**, con Workers y Static Assets |
+| **2. Organización de Supabase** | **Compartida con PodioGo** |
+
+**Condición de la decisión 1:** Mercado Pago se integra con **Checkout Pro** (redirección). El formulario de tarjeta embebido no es compatible con el plan gratuito de Cloudflare (§2.2.1(h)).
+
+**Aprobación:** Trini (dev1) por comentario en la PR #62 (16/12). Nacho (dev2) de palabra, en la reunión de equipo de diciembre. Ale (dev3), autor.
+
+**Falta para incorporarlo al corpus:** ADR-008 y los cambios de "Documentos a actualizar". También acordar cuándo se separa la organización de Supabase. El resto del documento conserva el análisis previo a la decisión.
 
 ---
 

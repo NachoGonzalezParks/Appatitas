@@ -1,9 +1,9 @@
 # Arquitectura del Sistema — APPATITAS
-**Versión:** 1.2
-**Fuente:** `docs/SDD_MASTER.md` v1.2 · `docs/adrs/` · `docs/architecture/` · `docs/rfcs/RFC-001..003`
-**Fecha:** Mayo 2025 · Revisión: 2026-06-25 (RFC-001/002/003)
+**Versión:** 1.3
+**Fuente:** `docs/SDD_MASTER.md` v1.2 · `docs/adrs/` · `docs/architecture/` · `docs/rfcs/RFC-001..003` · `RFC-005`
+**Fecha:** Mayo 2025 · Revisión: 2026-06-25 (RFC-001/002/003) · 2026-12-28 (RFC-005)
 
-> **RFC aplicados.** (1) El almacén de suscripciones push deja de ser `users.push_token` y pasa a la tabla `push_subscriptions`; el perfil del Tutor vive en `users` (RFC-001). (2) Los roles del usuario viven en `user_roles` —no en `users.role`— permitiendo roles múltiples (RFC-002). (3) El actor Admin opera el área `/admin` (HU-018..021) con auditoría en `admin_audit_log` (RFC-003). Ver `docs/architecture/database.md`.
+> **RFC aplicados.** (1) El almacén de suscripciones push deja de ser `users.push_token` y pasa a la tabla `push_subscriptions`; el perfil del Tutor vive en `users` (RFC-001). (2) Los roles del usuario viven en `user_roles` —no en `users.role`— permitiendo roles múltiples (RFC-002). (3) El actor Admin opera el área `/admin` (HU-018..021) con auditoría en `admin_audit_log` (RFC-003). (4) El front se publica en Cloudflare Workers (RFC-005, ADR-008). Ver `docs/architecture/database.md`.
 
 Todo elemento de este documento tiene origen trazable en el SDD_MASTER.
 Los elementos marcados con `*` tienen gaps documentados en `docs/GAP_ANALYSIS.md`.
@@ -12,7 +12,7 @@ Los elementos marcados con `*` tienen gaps documentados en `docs/GAP_ANALYSIS.md
 
 ## 1. Visión General del Sistema
 
-APPATITAS es una Progressive Web App (PWA) que opera sobre Supabase como backend único. La arquitectura es **serverless-first**: no existe servidor de aplicación propio. Toda la lógica de backend corre en Supabase Edge Functions (Deno) o en la base de datos mediante Row Level Security y procedimientos.
+APPATITAS es una Progressive Web App (PWA) que opera sobre Supabase como backend único. La arquitectura es **serverless-first**: no existe servidor de aplicación propio. El front compilado se sirve como archivos estáticos desde Cloudflare Workers (ADR-008). Toda la lógica de backend corre en Supabase Edge Functions (Deno) o en la base de datos mediante Row Level Security y procedimientos.
 
 ```mermaid
 graph TB
@@ -20,6 +20,10 @@ graph TB
         UI[Interfaz de Usuario]
         SW[Service Worker]
         WP[Web Push API]
+    end
+
+    subgraph Hosting["Cloudflare Workers · Static Assets"]
+        CDN["Front compilado (dist)"]
     end
 
     subgraph Supabase["Supabase (Backend-as-a-Service)"]
@@ -35,6 +39,8 @@ graph TB
         RS[Resend]
         VAPID[VAPID Server · Push]
     end
+
+    CDN -->|HTTPS| UI
 
     UI -->|JWT| AUTH
     UI -->|SQL via REST/SDK| DB
@@ -785,6 +791,10 @@ graph TB
         PWA["PWA\nService Worker · Web App Manifest\nGeolocation API · Web Push API"]
     end
 
+    subgraph L0["Capa de Hosting"]
+        CF["Cloudflare Workers\nStatic Assets · HTTPS"]
+    end
+
     subgraph L2["Capa de Identidad"]
         SBAUTH["Supabase Auth\nJWT · OAuth 2.0 Google/Facebook\nEmail+Password · Email Verification"]
     end
@@ -807,6 +817,7 @@ graph TB
         VAPID["VAPID · Web Push API\nPush notifications"]
     end
 
+    L0 -->|Archivos estáticos| L1
     L1 <-->|REST + SDK + JWT| L2
     L1 <-->|REST + SDK + JWT| L4
     L1 <-->|Upload/Download| L5
@@ -847,6 +858,7 @@ graph TB
 
 | Variable | Staging | Producción |
 |---|---|---|
+| **Front (Cloudflare)** | Worker de staging | Worker de producción |
 | **Supabase Project** | Proyecto separado | Proyecto separado |
 | **Mercado Pago** | Credenciales Sandbox | Credenciales Live |
 | **Resend** | Dominio de prueba | Dominio verificado de producción |

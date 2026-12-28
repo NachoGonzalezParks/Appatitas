@@ -3,12 +3,15 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/stores/auth.store', () => ({ authStore: { user: null } }))
 
-const { getLostReports } = vi.hoisted(() => ({ getLostReports: vi.fn() }))
-vi.mock('@/bc04-community/services/lost-report.service', () => ({ getLostReports }))
+const { getLostReports, getLostReportsNear } = vi.hoisted(() => ({
+  getLostReports: vi.fn(),
+  getLostReportsNear: vi.fn().mockResolvedValue({ data: [], error: null }),
+}))
+vi.mock('@/bc04-community/services/lost-report.service', () => ({ getLostReports, getLostReportsNear }))
 
 import CommunityMapPage from '@/bc04-community/pages/CommunityMapPage.vue'
 
-const stubs = { global: { stubs: { RouterLink: RouterLinkStub, ReportCard: true } } }
+const stubs = { global: { stubs: { RouterLink: RouterLinkStub, ReportCard: true, CommunityMap: true } } }
 
 const report = {
   id: 'r1',

@@ -5,11 +5,16 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/stores/auth.store', () => ({ authStore: { user: { id: 'u1' } } }))
 vi.mock('@/stores/pet.store', () => ({ petStore: { pets: [] }, loadPets: vi.fn() }))
 
-const { createLostReport, createLocation } = vi.hoisted(() => ({
+const { createLostReport, createLocation, uploadReportPhoto } = vi.hoisted(() => ({
   createLostReport: vi.fn().mockResolvedValue({ data: { id: 'r1' }, error: null }),
   createLocation: vi.fn().mockResolvedValue({ data: { id: 'loc1' }, error: null }),
+  uploadReportPhoto: vi.fn().mockResolvedValue({ url: 'https://x/f.jpg', error: null }),
 }))
-vi.mock('@/bc04-community/services/lost-report.service', () => ({ createLostReport, createLocation }))
+vi.mock('@/bc04-community/services/lost-report.service', () => ({
+  createLostReport,
+  createLocation,
+  uploadReportPhoto,
+}))
 
 import LostPetFormPage from '@/bc04-community/pages/LostPetFormPage.vue'
 

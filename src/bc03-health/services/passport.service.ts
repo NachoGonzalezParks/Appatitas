@@ -5,10 +5,26 @@ import type { HealthRecord } from './health.service'
 export type PassportShare = Database['public']['Tables']['passport_shares']['Row']
 export type Pet = Database['public']['Tables']['pets']['Row']
 
+// El pasaporte publico lo arma la RPC `get_passport_by_hash` (migracion 037):
+// devuelve un recorte de la mascota y los registros SIN `pet_id`.
+export type PassportHealthRecord = Omit<HealthRecord, 'pet_id'>
+
 export interface PassportData {
-  share: PassportShare
-  pet: Pet
-  healthRecords: HealthRecord[]
+  share: { hash: string; expires_at: string }
+  pet: Pick<
+    Pet,
+    | 'id'
+    | 'name'
+    | 'species'
+    | 'breed'
+    | 'birth_date'
+    | 'sex'
+    | 'weight_kg'
+    | 'color_marks'
+    | 'microchip_id'
+    | 'photo_url'
+  >
+  healthRecords: PassportHealthRecord[]
 }
 
 // Genera un enlace de pasaporte compartido para una mascota (HU-011, RN-008).
@@ -32,41 +48,30 @@ export async function createPassportShare(
   return { data, error }
 }
 
-// Carga el pasaporte público por hash (RN-009). No requiere sesión.
-// Devuelve null si el hash no existe o ya expiró.
+// Carga el pasaporte publico por hash (RN-009). No requiere sesion.
+// Usa la RPC `get_passport_by_hash` (SECURITY DEFINER, GRANT a `anon`): leer
+// `pets` y `health_records` directo NO funciona sin sesion, porque su RLS es
+// solo de dueno — la RPC es la unica via para el visitante anonimo.
+// Devuelve null si el hash no existe o ya expiro.
 export async function getPassportByHash(
   hash: string,
 ): Promise<{ data: PassportData | null; error: Error | null }> {
-  const { data: share, error: shareError } = await supabase
-    .from('passport_shares')
-    .select('*')
-    .eq('hash', hash)
-    .gt('expires_at', new Date().toISOString())
-    .maybeSingle()
+  const { data, error } = await supabase.rpc('get_passport_by_hash', { p_hash: hash })
+  if (error) return { data: null, error }
+  if (!data) return { data: null, error: null }
 
-  if (shareError) return { data: null, error: shareError }
-  if (!share) return { data: null, error: null }
-
-  const { data: pet, error: petError } = await supabase
-    .from('pets')
-    .select('*')
-    .eq('id', share.pet_id)
-    .is('deleted_at', null)
-    .maybeSingle()
-
-  if (petError) return { data: null, error: petError }
-  if (!pet) return { data: null, error: null }
-
-  const { data: healthRecords, error: hrError } = await supabase
-    .from('health_records')
-    .select('*')
-    .eq('pet_id', share.pet_id)
-    .order('applied_date', { ascending: false })
-
-  if (hrError) return { data: null, error: hrError }
+  const payload = data as unknown as {
+    share: PassportData['share']
+    pet: PassportData['pet']
+    health_records: PassportHealthRecord[] | null
+  }
 
   return {
-    data: { share, pet, healthRecords: healthRecords ?? [] },
+    data: {
+      share: payload.share,
+      pet: payload.pet,
+      healthRecords: payload.health_records ?? [],
+    },
     error: null,
   }
 }

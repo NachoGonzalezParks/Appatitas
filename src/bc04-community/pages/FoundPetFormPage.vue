@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { reactive, ref, computed } from 'vue'
-import { authStore } from '@/stores/auth.store'
 import {
-  createLostReport,
-  createLocation,
+  createFoundReport,
+  uploadReportPhoto,
 } from '@/bc04-community/services/lost-report.service'
 import LocationPicker, { type PickedLocation } from '@/bc04-community/components/LocationPicker.vue'
 import { isValidIsoDate, todayIso } from '@/shared/validation/date'
 
 // HU-014 — Reportar mascota encontrada en la vía pública. Formulario público
-// (ciudadano anónimo). Al guardar, el backend (dev3) evalúa coincidencias con
+// (ciudadano anónimo). Guarda vía RPC `create_found_report`: crea la ubicación y
+// el reporte juntos, porque `locations` no admite INSERT anónimo (015_rls).
+// Al guardar, el backend (webhooks de base, dev3) evalúa coincidencias con
 // reportes de pérdida cercanos (motor de matches, radio 3 km).
 const SPECIES = [
   { value: 'perro', label: 'Perro' },
@@ -18,6 +19,8 @@ const SPECIES = [
 ]
 
 const location = ref<PickedLocation | null>(null)
+const photo = ref<File | null>(null)
+const photoWarning = ref<string | null>(null)
 const saving = ref(false)
 const done = ref(false)
 const error = ref<string | null>(null)
@@ -35,32 +38,52 @@ const canSubmit = computed(
   () => form.species !== '' && form.contact_phone.trim() !== '' && dateValid.value,
 )
 
+function onPhotoChange(e: Event) {
+  photoWarning.value = null
+  const file = (e.target as HTMLInputElement).files?.[0] ?? null
+  if (!file) {
+    photo.value = null
+    return
+  }
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    photoWarning.value = 'Formato no admitido (JPG, PNG o WEBP).'
+    photo.value = null
+    return
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    photoWarning.value = 'La imagen supera los 3 MB.'
+    photo.value = null
+    return
+  }
+  photo.value = file
+}
+
 async function onSubmit() {
   if (!canSubmit.value) return
   saving.value = true
   error.value = null
 
-  let locationId: string | null = null
-  if (location.value) {
-    const { data: loc, error: locErr } = await createLocation(location.value)
-    if (locErr || !loc) {
+  // Foto (opcional): se sube primero al bucket público `reports`.
+  let photoUrl: string | null = null
+  if (photo.value) {
+    const { url, error: upErr } = await uploadReportPhoto(photo.value)
+    if (upErr) {
       saving.value = false
-      error.value = 'No se pudo guardar la ubicación. Intentá de nuevo.'
+      error.value = upErr.message || 'No se pudo subir la foto.'
       return
     }
-    locationId = loc.id
+    photoUrl = url
   }
 
-  const { error: err } = await createLostReport({
-    type: 'found',
-    status: 'lost', // "activo": sigue buscándose al dueño
-    user_id: authStore.user?.id ?? null, // null si es anónimo
-    name: 'Sin identificar',
+  const { error: err } = await createFoundReport({
     species: form.species,
-    incident_date: form.found_date,
-    location_id: locationId,
+    incidentDate: form.found_date,
+    contactPhone: form.contact_phone,
     behavior: form.description.trim() || null, // descripción física breve
-    contact_phone: form.contact_phone.trim(),
+    lat: location.value?.lat ?? null,
+    lng: location.value?.lng ?? null,
+    neighborhood: location.value?.neighborhood ?? null,
+    photoUrl,
   })
 
   saving.value = false
@@ -100,6 +123,13 @@ async function onSubmit() {
       </label>
 
       <label class="field">
+        <span>Foto <small class="muted">(opcional · JPG, PNG o WEBP · 3 MB)</small></span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" @change="onPhotoChange" />
+        <small v-if="photo" class="ok">✓ {{ photo.name }}</small>
+        <small v-if="photoWarning" class="err-hint">{{ photoWarning }}</small>
+      </label>
+
+      <label class="field">
         <span>¿Cuándo lo encontraste? *</span>
         <input v-model="form.found_date" type="date" :max="todayIso()" />
         <small v-if="!dateValid" class="err-hint">Ingresá una fecha válida (no futura).</small>
@@ -108,6 +138,7 @@ async function onSubmit() {
       <label class="field">
         <span>¿Dónde lo encontraste?</span>
         <LocationPicker @update:location="location = $event" />
+        <small class="muted">Nos ayuda a buscar coincidencias cerca (3 km).</small>
       </label>
 
       <label class="field">
@@ -172,6 +203,9 @@ async function onSubmit() {
 }
 .success .emoji {
   font-size: 40px;
+}
+.ok {
+  color: #15803d;
 }
 .err {
   color: #dc2626;

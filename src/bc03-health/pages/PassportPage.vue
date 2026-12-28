@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { getPassportByHash, type PassportData } from '@/bc03-health/services/passport.service'
-import type { HealthRecord } from '@/bc03-health/services/health.service'
+import {
+  getPassportByHash,
+  type PassportData,
+  type PassportHealthRecord,
+} from '@/bc03-health/services/passport.service'
+
 
 // HU-011 — Pasaporte de salud público (ruta /passport/:hash, SIN sesión · RN-009).
 // La página es de solo lectura: muestra los datos de la mascota y su historial de
@@ -33,7 +37,7 @@ function formatDate(value: string | null): string {
 }
 
 // RN-022 — alerta visual de vencimiento (< 30 días o vencida).
-function alertFor(r: HealthRecord): string | null {
+function alertFor(r: PassportHealthRecord): string | null {
   if (!r.next_due_date) return null
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -44,7 +48,7 @@ function alertFor(r: HealthRecord): string | null {
   return null
 }
 
-function titleOf(r: HealthRecord): string {
+function titleOf(r: PassportHealthRecord): string {
   if (r.type === 'vaccination') return r.vaccine_type || 'Vacuna'
   if (r.type === 'deworming')
     return r.deworming_type ? `Desparasitación (${r.deworming_type})` : 'Desparasitación'

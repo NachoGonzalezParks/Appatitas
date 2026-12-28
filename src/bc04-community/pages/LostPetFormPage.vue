@@ -6,6 +6,7 @@ import { petStore, loadPets } from '@/stores/pet.store'
 import {
   createLostReport,
   createLocation,
+  uploadReportPhoto,
 } from '@/bc04-community/services/lost-report.service'
 import LocationPicker, { type PickedLocation } from '@/bc04-community/components/LocationPicker.vue'
 import { isValidIsoDate, todayIso } from '@/shared/validation/date'
@@ -22,6 +23,8 @@ const SPECIES = [
 
 const linkedPetId = ref<string>('') // '' = cargar de cero
 const location = ref<PickedLocation | null>(null)
+const photo = ref<File | null>(null)
+const photoWarning = ref<string | null>(null)
 const saving = ref(false)
 const error = ref<string | null>(null)
 
@@ -50,6 +53,26 @@ function onPickPet() {
   form.breed = pet.breed ?? ''
   form.color = pet.color_marks ?? ''
   form.sex = pet.sex ?? ''
+}
+
+function onPhotoChange(e: Event) {
+  photoWarning.value = null
+  const file = (e.target as HTMLInputElement).files?.[0] ?? null
+  if (!file) {
+    photo.value = null
+    return
+  }
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    photoWarning.value = 'Formato no admitido (JPG, PNG o WEBP).'
+    photo.value = null
+    return
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    photoWarning.value = 'La imagen supera los 3 MB.'
+    photo.value = null
+    return
+  }
+  photo.value = file
 }
 
 const dateValid = computed(
@@ -81,10 +104,19 @@ async function onSubmit() {
     locationId = loc.id
   }
 
-  // 2) Foto: solo si se vincula una mascota registrada (reusa su foto ya subida).
-  //    Para reportes "de cero" la foto queda pendiente (falta bucket anónimo — dev1).
+  // 2) Foto: la subida manual manda; si no hay y se vinculó una mascota
+  //    registrada, se reusa la foto que ya tiene en el bucket `pets`.
   const pet = petStore.pets.find((p) => p.id === linkedPetId.value)
-  const photoUrl = pet?.photo_url ?? null
+  let photoUrl: string | null = pet?.photo_url ?? null
+  if (photo.value) {
+    const { url, error: upErr } = await uploadReportPhoto(photo.value)
+    if (upErr) {
+      saving.value = false
+      error.value = upErr.message || 'No se pudo subir la foto.'
+      return
+    }
+    photoUrl = url
+  }
 
   const { data, error: err } = await createLostReport({
     type: 'lost',
@@ -160,6 +192,14 @@ async function onSubmit() {
           <input v-model="form.color" type="text" placeholder="Ej: atigrado, mancha blanca" />
         </label>
       </div>
+
+      <label class="field">
+        <span>Foto <small class="muted">(opcional · JPG, PNG o WEBP · 3 MB)</small></span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" @change="onPhotoChange" />
+        <small v-if="photo" class="ok">✓ {{ photo.name }}</small>
+        <small v-else-if="linkedPetId" class="muted">Si no subís una, usamos la foto de la mascota.</small>
+        <small v-if="photoWarning" class="err-hint">{{ photoWarning }}</small>
+      </label>
 
       <label class="field">
         <span>¿Cuándo se perdió? *</span>
@@ -244,6 +284,9 @@ async function onSubmit() {
 .err {
   color: #dc2626;
   margin: 0;
+}
+.ok {
+  color: #15803d;
 }
 .err-hint {
   color: #dc2626;

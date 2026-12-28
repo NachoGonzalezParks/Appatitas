@@ -1,5 +1,5 @@
 import type { NavigationGuardWithThis } from 'vue-router'
-import { authStore, isAuthenticated, whenAuthReady } from '@/stores/auth.store'
+import { authStore, hasRole, isAuthenticated, refreshRoles, whenAuthReady } from '@/stores/auth.store'
 
 // Guard de autenticación (S0-06, Día 3).
 // - Rutas con meta.public → acceso libre (sin sesión).
@@ -21,6 +21,14 @@ export const authGuard: NavigationGuardWithThis<undefined> = async (to) => {
   // RN-004: sin email verificado no hay acceso completo a rutas privadas.
   if (!authStore.user?.email_confirmed_at) {
     return { name: 'email-verify', query: { email: authStore.user?.email ?? '' } }
+  }
+
+  // Rutas por rol (HU-018). Es solo navegación: los datos los protege la RLS.
+  // Los roles pueden no estar cargados todavía justo después del login.
+  const role = to.meta.role as string | undefined
+  if (role && !hasRole(role)) {
+    await refreshRoles()
+    if (!hasRole(role)) return { name: 'access-denied' }
   }
 
   return true

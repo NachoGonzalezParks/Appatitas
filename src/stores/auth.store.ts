@@ -49,10 +49,15 @@ export async function initAuth() {
   markReady()
 
   supabase.auth.onAuthStateChange(async (_event, session) => {
+    // Este evento también llega al refrescar el token o volver a la pestaña: el rol
+    // activo solo se descarta si cambió el usuario.
+    const sameUser = session?.user.id === authStore.user?.id
     authStore.session = session
     authStore.user = session?.user ?? null
-    authStore.roles = []
-    authStore.activeRole = null
+    if (!sameUser) {
+      authStore.roles = []
+      authStore.activeRole = null
+    }
 
     if (authStore.user) {
       await loadRoles(authStore.user.id)
@@ -73,6 +78,11 @@ async function loadRoles(userId: string) {
   if (!authStore.activeRole && authStore.roles.length > 0) {
     authStore.activeRole = authStore.roles[0] as AppRole
   }
+}
+
+// Relee los roles (p. ej. tras sumar `provider` en HU-005).
+export async function refreshRoles(): Promise<void> {
+  if (authStore.user) await loadRoles(authStore.user.id)
 }
 
 export function hasRole(role: string): boolean {

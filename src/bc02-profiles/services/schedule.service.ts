@@ -1,67 +1,83 @@
 import { supabase } from '@/lib/supabase'
-import type { Database } from '@/shared/types/supabase.types'
 
-export type Schedule = Database['public']['Tables']['schedules']['Row']
-export type ScheduleInsert = Database['public']['Tables']['schedules']['Insert']
-
-export interface TimeSlot {
-  start: string // 'HH:MM'
+// Horarios semanales del Proveedor (HU-006 · RN-018: bloques de 30 minutos).
+// `schedules.blocks` guarda [{ start: '09:00', end: '09:30' }, …], ordenados.
+// El último bloque del día termina en '24:00'.
+export interface ScheduleBlock {
+  start: string
   end: string
 }
 
-// Genera los slots de tiempo a partir de start_time, end_time y slot_duration (minutos).
-export function generateSlots(startTime: string, endTime: string, slotDuration: number): TimeSlot[] {
-  const slots: TimeSlot[] = []
-  const [startH, startM] = startTime.split(':').map(Number)
-  const [endH, endM] = endTime.split(':').map(Number)
-  let cursor = startH * 60 + startM
-  const end = endH * 60 + endM
+export interface DaySchedule {
+  day: number // 0 = domingo … 6 = sábado (migración 006)
+  isClosed: boolean
+  blocks: ScheduleBlock[]
+}
 
-  while (cursor + slotDuration <= end) {
-    const slotEnd = cursor + slotDuration
-    slots.push({
-      start: `${String(Math.floor(cursor / 60)).padStart(2, '0')}:${String(cursor % 60).padStart(2, '0')}`,
-      end: `${String(Math.floor(slotEnd / 60)).padStart(2, '0')}:${String(slotEnd % 60).padStart(2, '0')}`,
-    })
-    cursor += slotDuration
+const BLOCK_MINUTES = 30
+
+function toTime(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+}
+
+export const ALL_BLOCKS: ScheduleBlock[] = Array.from({ length: 48 }, (_, i) => ({
+  start: toTime(i * BLOCK_MINUTES),
+  end: toTime((i + 1) * BLOCK_MINUTES),
+}))
+
+export function blocksBetween(from: string, to: string): ScheduleBlock[] {
+  return ALL_BLOCKS.filter((b) => b.start >= from && b.end <= to)
+}
+
+// Une bloques contiguos para mostrarlos: "09:00–13:00, 16:00–20:00".
+export function summarize(blocks: ScheduleBlock[]): string {
+  const ranges: ScheduleBlock[] = []
+  for (const b of blocks) {
+    const last = ranges[ranges.length - 1]
+    if (last && last.end === b.start) last.end = b.end
+    else ranges.push({ ...b })
   }
-  return slots
+  return ranges.map((r) => `${r.start}–${r.end}`).join(', ')
 }
 
-// Trae todos los horarios de un proveedor ordenados por día.
-export async function getSchedules(
+// Siempre devuelve los 7 días; los que no están cargados figuran cerrados.
+export async function getWeek(
   providerId: string,
-): Promise<{ data: Schedule[]; error: Error | null }> {
+): Promise<{ data: DaySchedule[] | null; error: Error | null }> {
   const { data, error } = await supabase
     .from('schedules')
-    .select('*')
+    .select('day_of_week, is_closed, blocks')
     .eq('provider_id', providerId)
-    .order('day_of_week', { ascending: true })
-  return { data: data ?? [], error }
+  if (error) return { data: null, error }
+
+  const byDay = new Map(data.map((row) => [row.day_of_week, row]))
+  const week = Array.from({ length: 7 }, (_, day) => {
+    const row = byDay.get(day)
+    const saved = Array.isArray(row?.blocks) ? (row.blocks as unknown as ScheduleBlock[]) : []
+    const starts = new Set(saved.map((b) => b?.start))
+    return {
+      day,
+      isClosed: row?.is_closed ?? true,
+      blocks: ALL_BLOCKS.filter((b) => starts.has(b.start)),
+    }
+  })
+  return { data: week, error: null }
 }
 
-// Crea o reemplaza el horario de un día de la semana.
-// Upsert por (provider_id, day_of_week).
-export async function upsertDaySchedule(
-  input: ScheduleInsert,
-): Promise<{ data: Schedule | null; error: Error | null }> {
-  const { data, error } = await supabase
-    .from('schedules')
-    .upsert(input, { onConflict: 'provider_id,day_of_week' })
-    .select('*')
-    .single()
-  return { data, error }
-}
-
-// Elimina el horario de un día (el día queda sin turnos).
-export async function deleteDaySchedule(
+// Guarda la semana en un solo upsert: se guardan los 7 días o ninguno.
+export async function saveWeek(
   providerId: string,
-  dayOfWeek: number,
+  week: DaySchedule[],
 ): Promise<{ error: Error | null }> {
-  const { error } = await supabase
-    .from('schedules')
-    .delete()
-    .eq('provider_id', providerId)
-    .eq('day_of_week', dayOfWeek)
+  const { error } = await supabase.from('schedules').upsert(
+    week.map((d) => ({
+      provider_id: providerId,
+      day_of_week: d.day,
+      is_closed: d.isClosed,
+      blocks: d.isClosed ? [] : d.blocks.map(({ start, end }) => ({ start, end })),
+      updated_at: new Date().toISOString(),
+    })),
+    { onConflict: 'provider_id,day_of_week' },
+  )
   return { error }
 }

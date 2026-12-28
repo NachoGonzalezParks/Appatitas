@@ -91,6 +91,42 @@ const privateRoutes: RouteRecordRaw[] = [
     meta: { public: false },
   },
   {
+    path: '/mi-negocio',
+    name: 'my-business',
+    component: () => import('@/bc02-profiles/pages/MyBusinessPage.vue'),
+    meta: { public: false },
+  },
+  {
+    path: '/mi-negocio/registro',
+    name: 'provider-register',
+    component: () => import('@/bc02-profiles/pages/ProviderRegisterPage.vue'),
+    meta: { public: false },
+  },
+  {
+    path: '/galeria',
+    name: 'provider-gallery',
+    component: () => import('@/bc02-profiles/pages/GalleryPage.vue'),
+    meta: { public: false, role: 'provider' },
+  },
+  {
+    path: '/horarios',
+    name: 'provider-schedule',
+    component: () => import('@/bc02-profiles/pages/SchedulePage.vue'),
+    meta: { public: false, role: 'provider' },
+  },
+  {
+    path: '/admin/proveedores',
+    name: 'admin-providers',
+    component: () => import('@/bc01-identity/pages/AdminProvidersPage.vue'),
+    meta: { public: false, role: 'admin' },
+  },
+  {
+    path: '/acceso-denegado',
+    name: 'access-denied',
+    component: () => import('@/bc01-identity/pages/AccessDeniedPage.vue'),
+    meta: { public: false },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/bc01-identity/pages/LoginPage.vue'),

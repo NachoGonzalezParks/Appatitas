@@ -1,0 +1,87 @@
+/* Estilos compartidos por las pantallas del Proveedor y su aprobación (Sprint 4). */
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+}
+.back {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--color-muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.muted {
+  color: var(--color-muted);
+}
+.err {
+  margin: 0;
+  color: #dc2626;
+}
+.ok {
+  margin: 0;
+  color: #15803d;
+}
+.form {
+  display: grid;
+  gap: 16px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.field > span,
+.field > legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.field > input,
+.field > textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font: inherit;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.primary {
+  padding: 11px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.secondary {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.card {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+.notice {
+  padding: 12px;
+  border-radius: 10px;
+  background: #fef3c7;
+  color: #92400e;
+}
+.notice.active {
+  background: #dcfce7;
+  color: #166534;
+}

@@ -1,6 +1,6 @@
 # RFC-005: Dónde y cómo desplegamos Bafri
 
-**Estado:** Aprobado por el equipo (2026-12-28), pendiente de incorporar al corpus
+**Estado:** Aprobado e incorporado al corpus (2026-12-28) — corpus en v1.4
 **Autor:** Ale (dev3)
 **Fecha:** 2026-12-13
 **Aprobación requerida:** **Todo el equipo** — `SDD_LOCK.md` §4.1, fila *"Cambio de proveedor
@@ -19,7 +19,7 @@ tecnológico"* (ADR nuevo + `system-architecture`)
 
 **Aprobación:** Trini (dev1) por comentario en la PR #62 (16/12). Nacho (dev2) de palabra, en la reunión de equipo de diciembre. Ale (dev3), autor.
 
-**Falta para incorporarlo al corpus:** ADR-008 y los cambios de "Documentos a actualizar". También acordar cuándo se separa la organización de Supabase. El resto del documento conserva el análisis previo a la decisión.
+**Aplicado en:** ADR-008, `SDD_LOCK.md`, `system-architecture.md` y `docs/setup/despliegue.md`. Falta acordar cuándo se separa la organización de Supabase, y cerrar el pendiente de `handoff-dev2-sprint1.md` cuando exista la URL. El resto del documento conserva el análisis previo a la decisión.
 
 ---
 

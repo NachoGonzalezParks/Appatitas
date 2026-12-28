@@ -1,6 +1,6 @@
 # SDD LOCK — APPATITAS
-**Versión bloqueada:** 1.3
-**Fecha de bloqueo:** Mayo 2025 · Actualizado 2026-06-25 (RFC-001, RFC-002, RFC-003 aprobados)
+**Versión bloqueada:** 1.4
+**Fecha de bloqueo:** Mayo 2025 · Actualizado 2026-06-25 (RFC-001, RFC-002, RFC-003 aprobados) · 2026-12-28 (RFC-005 aprobado)
 **Estado:** ACTIVO
 
 ---
@@ -11,9 +11,9 @@ Ningún miembro del equipo puede iniciar implementación, modificar esquemas de 
 
 ---
 
-## 1. Corpus Normativo — Versión 1.3
+## 1. Corpus Normativo — Versión 1.4
 
-Los siguientes documentos constituyen la fuente de verdad del sistema en su versión 1.3. Están bloqueados a la fecha indicada. Toda implementación debe validarse contra este corpus antes de ejecutarse.
+Los siguientes documentos constituyen la fuente de verdad del sistema en su versión 1.4. Están bloqueados a la fecha indicada. Toda implementación debe validarse contra este corpus antes de ejecutarse.
 
 | Documento | Ruta | Propósito | Estado |
 |---|---|---|---|
@@ -23,11 +23,12 @@ Los siguientes documentos constituyen la fuente de verdad del sistema en su vers
 | **Mapa de Dominio** | `docs/domain-map.md` | Bounded Contexts, módulos, entidades, dependencias | 🔒 Bloqueado v1.2 (RFC-001/002/003) |
 | **Arquitectura de BD** | `docs/architecture/database.md` | Esquema de tablas, columnas, relaciones | 🔒 Bloqueado v1.3 (RFC-001/002/003) |
 | **Arquitectura de Seguridad** | `docs/architecture/security.md` | Auth, RLS, datos sensibles, storage | 🔒 Bloqueado v1.1 (RFC-002/003) |
-| **Arquitectura del Sistema** | `docs/system-architecture.md` | Capas, flujos, diagramas, tecnologías | 🔒 Bloqueado v1.2 (RFC-001/002/003) |
+| **Arquitectura del Sistema** | `docs/system-architecture.md` | Capas, flujos, diagramas, tecnologías | 🔒 Bloqueado v1.3 (RFC-001/002/003/005) |
 | **Backlog Técnico** | `docs/technical-backlog.md` | Orden de desarrollo por dependencias | 🔒 Bloqueado v1.1 (RFC-002/003) |
 | **RFC-001** | `docs/rfcs/RFC-001-perfil-tutor-y-push-subscriptions.md` | Perfil del Tutor en `users` + tabla `push_subscriptions` | 🔒 Aprobado (2026-06-25) |
 | **RFC-002** | `docs/rfcs/RFC-002-roles-multiples-por-usuario.md` | Roles múltiples vía `user_roles` (GAP-004) | 🔒 Aprobado (2026-06-25) |
 | **RFC-003** | `docs/rfcs/RFC-003-actor-administrador.md` | Actor Admin (HU-018..021) + `admin_audit_log` (GAP-005) | 🔒 Aprobado (2026-06-25) |
+| **RFC-005** | `docs/rfcs/RFC-005-plataforma-de-despliegue.md` | Front en Cloudflare y organización de Supabase compartida | 🔒 Aprobado (2026-12-28) |
 | **ADR-001** | `docs/adrs/ADR-001-supabase.md` | Supabase como plataforma backend | 🔒 Aceptado |
 | **ADR-002** | `docs/adrs/ADR-002-Authentication-and-RLS.md` | Auth con Supabase Auth y RLS | 🔒 Aceptado |
 | **ADR-003** | `docs/adrs/ADR-003-PostGIS-Geolocation.md` | PostGIS para geolocalización | 🔒 Aceptado |
@@ -35,14 +36,15 @@ Los siguientes documentos constituyen la fuente de verdad del sistema en su vers
 | **ADR-005** | `docs/adrs/ADR-005-PWA-Architecture.md` | PWA como arquitectura de frontend | 🔒 Aceptado |
 | **ADR-006** | `docs/adrs/ADR-006-Notifications.md` | Notificaciones push y email | 🔒 Aceptado |
 | **ADR-007** | `docs/adrs/ADR-007-Testing.md` | Estrategia de testing (Vitest + Playwright) | 🔒 Aceptado |
+| **ADR-008** | `docs/adrs/ADR-008-plataforma-de-despliegue.md` | Front en Cloudflare Workers | 🔒 Aceptado |
 
 ---
 
-## 2. Perímetro del Sistema — Versión 1.3
+## 2. Perímetro del Sistema — Versión 1.4
 
 ### 2.1 Historias de usuario bloqueadas
 
-Las siguientes 21 historias de usuario constituyen el alcance completo y cerrado del sistema en v1.3. No se puede implementar funcionalidad fuera de este listado sin un RFC aprobado.
+Las siguientes 21 historias de usuario constituyen el alcance completo y cerrado del sistema en v1.4. No se puede implementar funcionalidad fuera de este listado sin un RFC aprobado.
 
 | ID | Título | Fase | BC |
 |---|---|---|---|
@@ -96,6 +98,7 @@ Las siguientes 14 tablas constituyen el esquema autorizado. No se puede crear ni
 | Frontend | Progressive Web App (PWA) | ADR-005 |
 | Notificaciones | Resend (email) + Web Push API + Supabase Edge Functions | ADR-006 |
 | Testing | Vitest (unit) + Playwright (e2e) | ADR-007 |
+| Despliegue del front | Cloudflare Workers (Static Assets) | ADR-008 |
 
 ---
 
@@ -256,6 +259,7 @@ Los siguientes gaps de `docs/GAP_ANALYSIS.md` están sin resolver a la fecha de 
 | **1.1** | Mayo 2025 | Tabla `locations` reutilizable · Enriquecimiento de `providers` (`billing_email`, `payout_method`, `onboarding_status`) · Tabla `booking_status_events` · Tabla `service_areas` · Cierre formal del documento en HU-017 |
 | **1.2** | 2026-06-25 | **RFC-001 aprobado:** perfil del Tutor en `users` (`full_name`, `phone`, `avatar_url`, `location_id`) · nueva tabla `push_subscriptions` (11 → 12 tablas) · habilita HU-002 y el canal push de HU-009/012/014. Correcciones de consistencia: bucket `health-records` (no `health_records`), `day_of_week` 0=domingo, confirmación del bucket `avatars`, rótulo `lost_reports` (type='found') en Edge Function de matching, recuento de severidad de GAPs. |
 | **1.3** | 2026-06-25 | **RFC-002 aprobado (GAP-004):** roles múltiples por usuario vía tabla `user_roles`; se retira `users.role`. **RFC-003 aprobado (GAP-005):** actor Admin operativo con HU-018 a HU-021 (acceso/permisos, panel y monitoreo, aprobación de Proveedores, moderación) + tabla inmutable `admin_audit_log`. El sistema pasa de 12 a **14 tablas** y de 17 a **21 HU**. |
+| **1.4** | 2026-12-28 | **RFC-005 aprobado:** el front se despliega en Cloudflare Workers (ADR-008), con Checkout Pro como condición del plan gratuito. El proyecto de Supabase pasa a la organización compartida con PodioGo. Sin cambios en tablas, HU ni reglas de negocio. |
 
 ---
 

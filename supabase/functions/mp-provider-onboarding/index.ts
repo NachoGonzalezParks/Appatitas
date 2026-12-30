@@ -17,13 +17,17 @@
 // prueba e2e del OAuth se hace en sandbox (requiere interacción real con MP).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { corsHeaders } from '../_shared/cors.ts'
 import { createAdminClient } from '../_shared/supabase-client.ts'
 import { buildAuthorizationUrl, computeExpiresAt, tokenExchangeBody } from './oauth.ts'
 
 const MP_TOKEN_URL = 'https://api.mercadopago.com/oauth/token'
 
 function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
 }
 
 function frontendRedirect(result: 'ok' | 'error'): Response {
@@ -32,6 +36,9 @@ function frontendRedirect(result: 'ok' | 'error'): Response {
 }
 
 Deno.serve(async (req: Request) => {
+  // Consulta previa del navegador (preflight): llega sin sesión y no debe tocar la base.
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders })
+
   const url = new URL(req.url)
   // MP vuelve con ?code&state → es el callback. Si no, es el inicio.
   if (url.searchParams.has('code')) return handleCallback(url)

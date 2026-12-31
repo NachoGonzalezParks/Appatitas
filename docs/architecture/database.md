@@ -354,7 +354,7 @@ Cuatro buckets en total. El bucket `avatars` queda confirmado por RFC-001 (HU-00
 | Bucket | Contenido | HU de Origen | Límites |
 |---|---|---|---|
 | `pets` | Fotos de mascota (1 por mascota) | HU-003 | Sin límite de tamaño documentado |
-| `providers` | Galería comercial del Proveedor | HU-006 | Máx. 6 fotos por Proveedor (RN-017) |
+| `providers` | Galería comercial del Proveedor | HU-006 | Máx. 6 fotos por Proveedor (RN-017) · 5 MB c/u, JPG, PNG o WEBP (migración 042) |
 | `health-records` | Adjuntos de consultas clínicas | HU-010 | Máx. 3 archivos, 5 MB c/u (RN-023) |
 | `avatars` | Fotos de perfil de Tutor | HU-002 | Confirmado por RFC-001 |
 
